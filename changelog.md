@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests that the build fails for a wrong checksum or an untrusted release signature
 - Lint Dockerfile (hadolint) and shell scripts (shellcheck) in CI
 - Warn on startup if `ELECTRUM_RPCPASSWORD` is the default `electrumz`
-- Release automation: `just release` prepares a release pull request; merging it tags the release, publishes the image and creates the GitHub release
+- Release automation: `just release` prepares a release pull request; pushing a signed tag of the merged commit publishes the image and creates the GitHub release
 - Workflow that opens a pull request for new Electrum releases (`just electrum-update` to run it locally)
 - Provenance and SBOM attestations for published images
 

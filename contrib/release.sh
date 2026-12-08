@@ -4,9 +4,9 @@
 # commits the [Unreleased] changelog entries moved into a new version section
 # as `chore(release): v<version>`. Nothing is pushed.
 #
-# Merging the release pull request into master triggers the release workflow,
-# which tags the release, tests and publishes the image and creates the GitHub
-# release.
+# Once the release pull request is merged, the release is published by pushing
+# a signed tag of the merged commit: the publish workflow then tests and
+# publishes the image and creates the GitHub release.
 #
 # Usage: contrib/release.sh [--dry-run] [version]
 #
@@ -120,6 +120,9 @@ Review it, then push it and open the release pull request:
   git push --set-upstream ${remote} ${release_branch}
   ${repo_url}/compare/${base_branch}...${release_branch}?expand=1
 
-Merging the pull request tags ${version}, publishes the image and creates the
-GitHub release.
+Once the pull request is merged, publish the release with a signed tag:
+
+  git switch ${base_branch} && git pull --ff-only ${remote} ${base_branch}
+  git tag --sign ${version} --message v${version}
+  git push ${remote} ${version}
 EOF

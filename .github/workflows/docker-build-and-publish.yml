@@ -1,18 +1,11 @@
 name: Build and publish Docker image
 
 on:
-  # tags pushed by hand, e.g. `git push origin 4.8.4`
+  # releases: a signed tag pushed by a maintainer, e.g.
+  # `git tag --sign 4.8.4 --message v4.8.4 && git push origin 4.8.4`
   push:
     tags:
       - '[0-9]*'
-  # releases tagged by the release workflow (tags pushed by a workflow do not
-  # trigger other workflows, hence it calls this one directly)
-  workflow_call:
-    inputs:
-      tag:
-        description: Release tag to publish
-        type: string
-        required: true
   workflow_dispatch:
     inputs:
       tag:

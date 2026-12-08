@@ -93,9 +93,15 @@ Releases are named after the Electrum version they contain (e.g. `4.8.4`). A rel
    just release             # or e.g. `just release 4.8.4.1`
    ```
    This creates the branch `release/v<version>` with the commit `chore(release): v<version>`, which moves the `[Unreleased]` changelog entries into a new version section. Push the branch and open a pull request.
-3. **Merge the release pull request.** The [Release](.github/workflows/release.yml) workflow then tags the release, and the [publish](.github/workflows/docker-build-and-publish.yml) workflow runs all tests, publishes the multi-platform image (with provenance and SBOM attestations) to `ghcr.io` and creates the GitHub release from the changelog.
+3. **Merge the release pull request**, then tag the merged commit with a signed tag and push it:
+   ```bash
+   git switch master && git pull --ff-only origin master
+   git tag --sign 4.8.4 --message v4.8.4
+   git push origin 4.8.4
+   ```
+   The [publish](.github/workflows/docker-build-and-publish.yml) workflow then runs all tests, publishes the multi-platform image (with provenance and SBOM attestations) to `ghcr.io` and creates the GitHub release from the changelog.
 
-To publish a release by hand, push a tag (`git push origin 4.8.4`) or run the publish workflow manually.
+Pushing the tag is the only thing that triggers a release. Release tags are signed, so they can be checked with `git verify-tag 4.8.4`. To publish an existing tag again, run the publish workflow manually.
 
 ## API
 
