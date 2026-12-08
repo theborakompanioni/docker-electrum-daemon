@@ -73,7 +73,8 @@ RUN mkdir -p /home/electrum/.electrum/wallets/ \
     /home/electrum/.electrum/signet/wallets/ \
   && chown -R electrum:electrum /home/electrum
 
-USER electrum
+# numeric, so that e.g. Kubernetes `runAsNonRoot` can verify it (uid of user "electrum")
+USER 1000:1000
 WORKDIR /home/electrum
 EXPOSE 7000
 

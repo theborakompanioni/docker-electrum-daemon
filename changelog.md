@@ -6,8 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Warn on startup if `ELECTRUM_RPCPASSWORD` is the default `electrumz`
+
 ### Changed
 - Update electrum to v4.8.4
+- Entrypoint fails if `ELECTRUM_RPCUSER` or `ELECTRUM_RPCPASSWORD` is empty, instead of silently falling back to generated credentials
+- Run as numeric user `1000:1000`, so that e.g. Kubernetes `runAsNonRoot` can verify it
+
+### Fixed
+- Entrypoint failed to start if `ELECTRUM_RPCUSER`, `ELECTRUM_RPCPASSWORD` or `ELECTRUM_CONFIG_*` values contained whitespace or glob characters
+- Entrypoint silently skipped `ELECTRUM_CONFIG_*` values following a value of `-`
 
 ## [4.8.2] - 2027-09-13
 ### Changed
