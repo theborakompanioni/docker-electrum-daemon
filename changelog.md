@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Smoke tests for all supported networks: daemon startup, config from environment, JSON-RPC authentication and graceful shutdown
+- Smoke tests for the arm64 image in CI
 - Tests that the build fails for a wrong checksum or an untrusted release signature
 - Lint Dockerfile (hadolint) and shell scripts (shellcheck) in CI
 - Warn on startup if `ELECTRUM_RPCPASSWORD` is the default `electrumz`
@@ -15,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Update electrum to v4.8.4
 - Update GPG key of Emzy (expiry extended to 2031-11-01)
+- Only publish images if build, tests and lint pass
 - Entrypoint fails if `ELECTRUM_RPCUSER` or `ELECTRUM_RPCPASSWORD` is empty, instead of silently falling back to generated credentials
 - Run as numeric user `1000:1000`, so that e.g. Kubernetes `runAsNonRoot` can verify it
 - Pass `ELECTRUM_GPG_VERIFY=true` explicitly in CI builds

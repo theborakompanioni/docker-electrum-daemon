@@ -3,6 +3,10 @@ name: Build
 
 on:
   push:
+    # tags are built and tested by the publish workflow, which calls this one
+    branches:
+      - '**'
+  workflow_call:
 
 env:
   TEST_TAG: theborakompanioni/docker-electrum-daemon:test
@@ -10,6 +14,7 @@ env:
 jobs:
   readenv:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -33,6 +38,22 @@ jobs:
   docker:
     runs-on: ubuntu-latest
     needs: readenv
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            networks: mainnet testnet testnet4 regtest simnet signet
+            startup_timeout: 90
+          # emulated with QEMU, hence slower: the entrypoint logic does not
+          # depend on the platform, so a subset of the networks suffices
+          - platform: linux/arm64
+            networks: mainnet regtest
+            startup_timeout: 600
+    name: docker (${{ matrix.platform }})
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +71,7 @@ jobs:
         env:
           SOURCE_DATE_EPOCH: 0
         with:
+          platforms: ${{ matrix.platform }}
           load: true
           push: false
           tags: ${{ env.TEST_TAG }}
@@ -61,12 +83,16 @@ jobs:
       - name: Smoke test
         env:
           ELECTRUM_VERSION: ${{ needs.readenv.outputs.electrum_version }}
+          DOCKER_PLATFORM: ${{ matrix.platform }}
+          NETWORKS: ${{ matrix.networks }}
+          STARTUP_TIMEOUT: ${{ matrix.startup_timeout }}
         run: |
           test/smoke-test.sh "${TEST_TAG}" "${ELECTRUM_VERSION}"
 
   build-verification:
     runs-on: ubuntu-latest
     needs: readenv
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
@@ -84,6 +110,7 @@ jobs:
 
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:

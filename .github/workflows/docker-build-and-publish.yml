@@ -33,9 +33,16 @@ jobs:
         with:
           log-variables: true
 
+  test:
+    uses: ./.github/workflows/build.yml
+    permissions:
+      contents: read
+
   build-and-push-image:
     runs-on: ubuntu-latest
-    needs: readenv
+    # only publish images whose build, tests and lint passed
+    needs: [readenv, test]
+    timeout-minutes: 60
     permissions:
       contents: read
       packages: write
