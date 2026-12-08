@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.8.4] - 2026-12-08
 ### Added
 - Smoke tests for all supported networks: daemon startup, config from environment, JSON-RPC authentication and graceful shutdown
 - Smoke tests for the arm64 image in CI
@@ -89,7 +90,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 Forked from [osminogin/docker-electrum-daemon@cd7e30e4](https://github.com/osminogin/docker-electrum-daemon/commit/cd7e30e402f48984e0271d34d2d552a3d3989c9d).
 
 
-[Unreleased]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.8.2...HEAD
+[Unreleased]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.8.4...HEAD
+[4.8.4]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.8.2...4.8.4
 [4.8.2]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.8.1...4.8.2
 [4.8.1]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.8.0...4.8.1
 [4.8.0]: https://github.com/theborakompanioni/docker-electrum-daemon/compare/4.7.2...4.8.0
