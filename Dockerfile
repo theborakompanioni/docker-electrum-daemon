@@ -1,4 +1,4 @@
-FROM alpine:3.24.1@sha256:28bd5fe8b56d1bd048e5babf5b10710ebe0bae67db86916198a6eec434943f8b AS base
+FROM alpine:3.25.0@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc AS base
 ARG ELECTRUM_VERSION
 ARG ELECTRUM_CHECKSUM_SHA512
 ARG ELECTRUM_GPG_VERIFY
@@ -21,7 +21,7 @@ RUN if [ "${ELECTRUM_GPG_VERIFY}" = "false" ]; then \
       && rm -rf "Electrum-${ELECTRUM_VERSION}.tar.gz.asc" /tmp/pubkeys/; \
     fi
 
-FROM python:3.14.7-alpine3.24@sha256:05b2b8b732ecd268fee8727a369f936f022d1321b59befd13c30ede22769dcdc AS builder
+FROM python:3.14.10-alpine3.25@sha256:d5fe583f72c4f47abe7ba4c360cf54c02173371c090d1fd65d4a50e51e809fba AS builder
 
 ARG BUILD_DATE
 ARG VCS_REF
@@ -63,7 +63,7 @@ COPY --from=base "Electrum-${ELECTRUM_VERSION}.tar.gz" /home/electrum
 RUN apk --no-cache add --virtual runtime-dependencies libsecp256k1 libsecp256k1-dev \
   && apk --no-cache add --virtual build-dependencies gcc musl-dev python3-dev libffi-dev libressl-dev cargo pkgconfig \
   && chown electrum:electrum "/home/electrum/Electrum-${ELECTRUM_VERSION}.tar.gz" \
-  && ELECTRUM_ECC_DONT_COMPILE=1 pip3 install --no-cache-dir cryptography==44.0.1 "/home/electrum/Electrum-${ELECTRUM_VERSION}.tar.gz" \
+  && ELECTRUM_ECC_DONT_COMPILE=1 pip3 install --no-cache-dir cryptography==50.0.2 "/home/electrum/Electrum-${ELECTRUM_VERSION}.tar.gz" \
   && rm -f "/home/electrum/Electrum-${ELECTRUM_VERSION}.tar.gz" \
   && apk del build-dependencies
 

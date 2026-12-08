@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Update electrum to v4.8.4
+- Update python to v3.14.10
+- Update alpine to v3.25.0
+- Update cryptography to v50.0.2
 - Update GPG key of Emzy (expiry extended to 2031-11-01)
 - Only publish images if build, tests and lint pass
 - Entrypoint fails if `ELECTRUM_RPCUSER` or `ELECTRUM_RPCPASSWORD` is empty, instead of silently falling back to generated credentials
