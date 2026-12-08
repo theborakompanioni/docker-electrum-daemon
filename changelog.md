@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Update electrum to v4.8.4
+
 ## [4.8.2] - 2027-09-13
 ### Changed
 - Update electrum to v4.8.2
