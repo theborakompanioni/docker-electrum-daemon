@@ -10,6 +10,8 @@ git_commit := `git rev-parse --short HEAD`
 docker_tag := "${ELECTRUM_VERSION}"
 gpg_keys_dir := project_dir / "contrib" / "pubkeys"
 gpg_keys_base_url := "https://raw.githubusercontent.com/spesmilo/electrum/master/pubkeys"
+hadolint_image := "hadolint/hadolint:v2.16.1-alpine@sha256:852e4609764fec1b365d00938c39b88e985ed0cee41232a0a7650806f785965c"
+shellcheck_image := "koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149"
 
 # print available targetgit_commits
 [group("project-agnostic")]
@@ -48,9 +50,34 @@ docker-build build_date='1970-01-01T00:00:00Z' *args='':
     {{args}} \
     --tag "${DOCKER_IMAGE_NAME}:{{docker_tag}}" .
 
-[group("docker")]
+# lint Dockerfile
+[group("lint")]
 docker-lint:
-  @docker run --rm -i hadolint/hadolint:latest-alpine hadolint "$@" - < "./Dockerfile"
+  @docker run --rm -i --volume "{{project_dir}}/.hadolint.yaml:/hadolint.yaml:ro,z" {{hadolint_image}} \
+    hadolint --config /hadolint.yaml - < "./Dockerfile"
+
+# lint shell scripts
+[group("lint")]
+shell-lint:
+  @docker run --rm --volume "{{project_dir}}:/mnt:ro,z" {{shellcheck_image}} docker-entrypoint.sh test/*.sh
+
+# lint Dockerfile and shell scripts
+[group("lint")]
+lint: docker-lint shell-lint
+
+# run all tests (build the image first, e.g. with `just build`)
+[group("test")]
+test: test-smoke test-build-verification
+
+# run smoke tests against the built docker image
+[group("test")]
+test-smoke:
+  @test/smoke-test.sh "${DOCKER_IMAGE_NAME}:{{docker_tag}}" "${ELECTRUM_VERSION}"
+
+# verify the build fails for a wrong checksum or an untrusted signature
+[group("test")]
+test-build-verification:
+  @test/build-verification-test.sh "${ELECTRUM_VERSION}" "${ELECTRUM_CHECKSUM_SHA512}"
 
 # size of the docker image
 [group("docker")]

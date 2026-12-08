@@ -83,3 +83,4 @@ jobs:
           build-args: |
             "ELECTRUM_VERSION=${{ needs.readenv.outputs.electrum_version }}"
             "ELECTRUM_CHECKSUM_SHA512=${{ needs.readenv.outputs.electrum_checksum_sha512 }}"
+            "ELECTRUM_GPG_VERIFY=true"

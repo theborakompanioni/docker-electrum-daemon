@@ -43,6 +43,8 @@ LABEL maintainer="theborakompanioni+github@gmail.com" \
 ENV DRY_RUN=false
 ENV ELECTRUM_NETWORK=mainnet
 ENV ELECTRUM_RPCUSER=electrum
+# Well-known default for local development, meant to be overridden at runtime.
+# hadolint ignore=DL3064
 ENV ELECTRUM_RPCPASSWORD=electrumz
 ENV ELECTRUM_RPCPORT=7000
 

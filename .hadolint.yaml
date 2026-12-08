@@ -1,0 +1,7 @@
+# Configuration for hadolint (https://github.com/hadolint/hadolint)
+failure-threshold: warning
+ignored:
+  # Pinning apk package versions breaks builds as soon as Alpine drops the
+  # pinned version from its repositories. Base images are pinned by digest
+  # and updated by Renovate instead.
+  - DL3018

@@ -68,6 +68,18 @@ curl --data-binary '{"id":"1","method":"listaddresses"}' http://electrum:electru
 
 Always link electrum daemon to containers or bind to localhost directly and not expose `ELECTRUM_RPCPORT` port for security reasons.
 
+## Development
+
+Requires [just](https://github.com/casey/just) and Docker.
+
+```bash
+just build                    # build the image
+just lint                     # lint Dockerfile and shell scripts
+just test                     # run all tests
+just test-smoke               # run smoke tests against the built image
+just test-build-verification  # check the build fails for a wrong checksum or signature
+```
+
 ## API
 
 * [Electrum protocol specs](http://docs.electrum.org/en/latest/protocol.html)
