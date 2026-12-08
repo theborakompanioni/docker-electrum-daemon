@@ -78,7 +78,24 @@ just lint                     # lint Dockerfile and shell scripts
 just test                     # run all tests
 just test-smoke               # run smoke tests against the built image
 just test-build-verification  # check the build fails for a wrong checksum or signature
+just electrum-update          # update electrum to the latest release
+just release                  # prepare a release (see below)
 ```
+
+## Releasing
+
+Releases are named after the Electrum version they contain (e.g. `4.8.4`). A release that only changes the image gets a fourth number (e.g. `4.8.4.1`).
+
+1. **Update Electrum.** The [Update Electrum](.github/workflows/electrum-update.yml) workflow checks daily for new Electrum releases and opens a pull request that updates `.env` and `changelog.md`. To do it by hand, run `just electrum-update`. Either way, the update is only accepted if the release signature verifies against the keys in `contrib/pubkeys/`.
+2. **Prepare the release** on an up-to-date `master`:
+   ```bash
+   just release --dry-run   # preview the changelog changes and release notes
+   just release             # or e.g. `just release 4.8.4.1`
+   ```
+   This creates the branch `release/v<version>` with the commit `chore(release): v<version>`, which moves the `[Unreleased]` changelog entries into a new version section. Push the branch and open a pull request.
+3. **Merge the release pull request.** The [Release](.github/workflows/release.yml) workflow then tags the release, and the [publish](.github/workflows/docker-build-and-publish.yml) workflow runs all tests, publishes the multi-platform image (with provenance and SBOM attestations) to `ghcr.io` and creates the GitHub release from the changelog.
+
+To publish a release by hand, push a tag (`git push origin 4.8.4`) or run the publish workflow manually.
 
 ## API
 

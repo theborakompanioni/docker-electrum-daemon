@@ -13,7 +13,7 @@ gpg_keys_base_url := "https://raw.githubusercontent.com/spesmilo/electrum/master
 hadolint_image := "hadolint/hadolint:v2.16.1-alpine@sha256:852e4609764fec1b365d00938c39b88e985ed0cee41232a0a7650806f785965c"
 shellcheck_image := "koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149"
 
-# print available targetgit_commits
+# print available targets
 [group("project-agnostic")]
 default:
   @just --list --justfile {{justfile()}}
@@ -59,7 +59,7 @@ docker-lint:
 # lint shell scripts
 [group("lint")]
 shell-lint:
-  @docker run --rm --volume "{{project_dir}}:/mnt:ro,z" {{shellcheck_image}} docker-entrypoint.sh test/*.sh
+  @docker run --rm --volume "{{project_dir}}:/mnt:ro,z" {{shellcheck_image}} docker-entrypoint.sh test/*.sh contrib/*.sh
 
 # lint Dockerfile and shell scripts
 [group("lint")]
@@ -165,7 +165,7 @@ gpg-update-keys:
   @echo "Keys updated:"
   @gpg --show-keys "{{gpg_keys_dir}}"/*.asc 2>&1 | grep -E '^(pub|uid)'
 
-# verify lectrum release hash
+# verify electrum release hash
 [group("development")]
 electrum-binary-verify-hash version=env('ELECTRUM_VERSION') sha512_hash=env('ELECTRUM_CHECKSUM_SHA512'):
   @[ "{{sha512_hash}}  Electrum-{{version}}.tar.gz" = "$(sha512sum Electrum-{{version}}.tar.gz)" ] \
@@ -185,3 +185,13 @@ electrum-binary-download version=env('ELECTRUM_VERSION'):
 electrum-binary-download-and-verify version=env('ELECTRUM_VERSION') sha512_hash=env('ELECTRUM_CHECKSUM_SHA512'):
   @just electrum-binary-download {{version}} \
     && just electrum-binary-verify-hash {{version}} {{sha512_hash}}
+
+# update electrum in .env to the latest (or given) release, after verifying its signature
+[group("release")]
+electrum-update *version='':
+  @contrib/update-electrum.sh {{version}}
+
+# prepare a release: create branch release/v<version> with the changelog commit (version defaults to ELECTRUM_VERSION)
+[group("release")]
+release *args='':
+  @contrib/release.sh {{args}}

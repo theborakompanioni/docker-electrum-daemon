@@ -1,31 +1,82 @@
 name: Build and publish Docker image
 
 on:
-  workflow_dispatch:
+  # tags pushed by hand, e.g. `git push origin 4.8.4`
   push:
     tags:
-      - 'v*'
+      - '[0-9]*'
+  # releases tagged by the release workflow (tags pushed by a workflow do not
+  # trigger other workflows, hence it calls this one directly)
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to publish
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (leave empty to publish the selected branch as an image tagged with its name)
+        type: string
+        required: false
 
 env:
   REGISTRY: ghcr.io
 
 jobs:
-  readenv:
+  release-info:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
+      ref: ${{ steps.version.outputs.ref }}
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
       electrum_version: ${{ steps.dotenv.outputs.electrum_version }}
       electrum_checksum_sha512: ${{ steps.dotenv.outputs.electrum_checksum_sha512 }}
       docker_image_name: ${{ steps.dotenv.outputs.docker_image_name }}
     steps:
+      - name: Determine version
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "${INPUT_TAG}" ]; then
+            version="${INPUT_TAG}"
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            version="${GITHUB_REF_NAME}"
+          else
+            version=""
+          fi
+          if [ -n "${version}" ]; then
+            ref="refs/tags/${version}"
+          else
+            ref="${GITHUB_SHA}"
+          fi
+          case "${version}" in
+            *[a-z]*) prerelease=true ;;
+            *) prerelease=false ;;
+          esac
+          {
+            echo "version=${version}"
+            echo "ref=${ref}"
+            echo "prerelease=${prerelease}"
+          } >> "${GITHUB_OUTPUT}"
+          echo "version='${version}' ref='${ref}' prerelease=${prerelease}"
+
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: |
-            .env
-          sparse-checkout-cone-mode: false
+          ref: ${{ steps.version.outputs.ref }}
           persist-credentials: false
+
+      - name: Verify release
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          contrib/verify-release.sh "${VERSION}"
 
       - name: Read .env file
         id: dotenv
@@ -34,22 +85,29 @@ jobs:
           log-variables: true
 
   test:
+    needs: release-info
     uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.release-info.outputs.ref }}
     permissions:
       contents: read
 
   build-and-push-image:
     runs-on: ubuntu-latest
     # only publish images whose build, tests and lint passed
-    needs: [readenv, test]
+    needs: [release-info, test]
     timeout-minutes: 60
     permissions:
       contents: read
       packages: write
+    outputs:
+      image: ${{ env.REGISTRY }}/${{ needs.release-info.outputs.docker_image_name }}
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-info.outputs.ref }}
           persist-credentials: false
 
       - name: Set up QEMU
@@ -65,9 +123,17 @@ jobs:
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ${{ env.REGISTRY }}/${{ needs.readenv.outputs.docker_image_name }}
+          images: ${{ env.REGISTRY }}/${{ needs.release-info.outputs.docker_image_name }}
+          # releases: <version> and, unless it is a pre-release, latest
+          # otherwise: the name of the selected branch
+          tags: |
+            type=raw,value=${{ needs.release-info.outputs.version }},enable=${{ needs.release-info.outputs.version != '' }}
+            type=raw,value=latest,enable=${{ needs.release-info.outputs.version != '' && needs.release-info.outputs.prerelease == 'false' }}
+            type=ref,event=branch,enable=${{ needs.release-info.outputs.version == '' }}
+          flavor: |
+            latest=false
           labels: |
-            org.opencontainers.image.version=${{ needs.readenv.outputs.electrum_version }}
+            org.opencontainers.image.version=${{ needs.release-info.outputs.electrum_version }}
 
       - name: Log in to the Container registry
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -87,7 +153,56 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # attach build provenance and an SBOM to the image
+          provenance: mode=max
+          sbom: true
           build-args: |
-            "ELECTRUM_VERSION=${{ needs.readenv.outputs.electrum_version }}"
-            "ELECTRUM_CHECKSUM_SHA512=${{ needs.readenv.outputs.electrum_checksum_sha512 }}"
+            "ELECTRUM_VERSION=${{ needs.release-info.outputs.electrum_version }}"
+            "ELECTRUM_CHECKSUM_SHA512=${{ needs.release-info.outputs.electrum_checksum_sha512 }}"
             "ELECTRUM_GPG_VERIFY=true"
+
+  github-release:
+    runs-on: ubuntu-latest
+    needs: [release-info, build-and-push-image]
+    if: needs.release-info.outputs.version != ''
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-info.outputs.ref }}
+          persist-credentials: false
+
+      - name: Create or update GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.release-info.outputs.version }}
+          PRERELEASE: ${{ needs.release-info.outputs.prerelease }}
+          IMAGE: ${{ needs.build-and-push-image.outputs.image }}
+          DIGEST: ${{ needs.build-and-push-image.outputs.digest }}
+        run: |
+          {
+            contrib/changelog-section.sh "${VERSION}"
+            echo
+            echo "### Docker image"
+            echo
+            echo '```'
+            echo "docker pull ${IMAGE}:${VERSION}"
+            echo '```'
+            echo
+            echo "Digest: \`${DIGEST}\`"
+          } > release-notes.md
+          cat release-notes.md
+
+          args=(--title "v${VERSION}" --notes-file release-notes.md)
+          if [ "${PRERELEASE}" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          if gh release view "${VERSION}" > /dev/null 2>&1; then
+            gh release edit "${VERSION}" "${args[@]}"
+          else
+            gh release create "${VERSION}" --verify-tag "${args[@]}"
+          fi

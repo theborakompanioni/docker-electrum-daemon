@@ -12,6 +12,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Tests that the build fails for a wrong checksum or an untrusted release signature
 - Lint Dockerfile (hadolint) and shell scripts (shellcheck) in CI
 - Warn on startup if `ELECTRUM_RPCPASSWORD` is the default `electrumz`
+- Release automation: `just release` prepares a release pull request; merging it tags the release, publishes the image and creates the GitHub release
+- Workflow that opens a pull request for new Electrum releases (`just electrum-update` to run it locally)
+- Provenance and SBOM attestations for published images
 
 ### Changed
 - Update electrum to v4.8.4
@@ -23,6 +26,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Entrypoint fails if `ELECTRUM_RPCUSER` or `ELECTRUM_RPCPASSWORD` is empty, instead of silently falling back to generated credentials
 - Run as numeric user `1000:1000`, so that e.g. Kubernetes `runAsNonRoot` can verify it
 - Pass `ELECTRUM_GPG_VERIFY=true` explicitly in CI builds
+- Publish images when a release tag is pushed (the tag trigger expected a `v` prefix that release tags do not have)
+- Pre-releases (e.g. `4.6.0b1`) are no longer tagged as `latest`
 
 ### Fixed
 - Entrypoint failed to start if `ELECTRUM_RPCUSER`, `ELECTRUM_RPCPASSWORD` or `ELECTRUM_CONFIG_*` values contained whitespace or glob characters

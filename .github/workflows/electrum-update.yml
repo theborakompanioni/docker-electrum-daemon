@@ -1,0 +1,64 @@
+name: Update Electrum
+
+# Opens a pull request when a new Electrum release is published. The release
+# is only accepted if its GPG signature verifies against contrib/pubkeys/.
+#
+# Pull requests opened with the default GITHUB_TOKEN do not trigger other
+# workflows, so the build and tests will not run on them automatically. To
+# have them run, add a fine-grained token with "Contents" and "Pull requests"
+# write access as the repository secret ELECTRUM_UPDATE_TOKEN.
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.ELECTRUM_UPDATE_TOKEN || github.token }}
+
+      - name: Update Electrum
+        id: update
+        run: |
+          version="$(contrib/update-electrum.sh)"
+          echo "version=${version}" >> "${GITHUB_OUTPUT}"
+
+      - name: Open pull request
+        if: steps.update.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ secrets.ELECTRUM_UPDATE_TOKEN || github.token }}
+          VERSION: ${{ steps.update.outputs.version }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          branch="electrum-update/v${VERSION}"
+          if git ls-remote --exit-code --heads origin "${branch}" > /dev/null; then
+            echo "Branch ${branch} already exists, nothing to do."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "${branch}"
+          git commit --all --message "build(deps): update electrum to v${VERSION}"
+          git push origin "${branch}"
+
+          body="$(cat << EOF
+          Updates Electrum to [${VERSION}](https://github.com/spesmilo/electrum/blob/${VERSION}/RELEASE-NOTES).
+
+          The GPG signature of the release was verified against the keys in \`contrib/pubkeys/\` and the SHA-512 checksum in \`.env\` was computed from the verified release. The image build verifies both again.
+          EOF
+          )"
+          gh pr create --base "${BASE_BRANCH}" --head "${branch}" \
+            --title "build(deps): update electrum to v${VERSION}" \
+            --body "${body}"
