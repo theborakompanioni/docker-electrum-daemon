@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Update electrum to v4.8.4
+- Update GPG key of Emzy (expiry extended to 2031-11-01)
 - Entrypoint fails if `ELECTRUM_RPCUSER` or `ELECTRUM_RPCPASSWORD` is empty, instead of silently falling back to generated credentials
 - Run as numeric user `1000:1000`, so that e.g. Kubernetes `runAsNonRoot` can verify it
 
