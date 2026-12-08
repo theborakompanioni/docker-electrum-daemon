@@ -33,16 +33,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Entrypoint failed to start if `ELECTRUM_RPCUSER`, `ELECTRUM_RPCPASSWORD` or `ELECTRUM_CONFIG_*` values contained whitespace or glob characters
 - Entrypoint silently skipped `ELECTRUM_CONFIG_*` values following a value of `-`
 
-## [4.8.2] - 2027-09-13
+## [4.8.2] - 2026-09-13
 ### Changed
 - Update electrum to v4.8.2
 
-## [4.8.1] - 2027-08-13
+## [4.8.1] - 2026-08-13
 ### Changed
 - Update python to v3.14.7
 - Update electrum to v4.8.1
 
-## [4.8.0] - 2027-07-30
+## [4.8.0] - 2026-07-30
 ### Changed
 - Update python to v3.14.6
 - Update electrum to v4.8.0
