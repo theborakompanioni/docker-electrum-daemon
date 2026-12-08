@@ -131,9 +131,13 @@ for net in ${networks}; do
     --env ELECTRUM_CONFIG_LIGHTNING_NODE_ALIAS="${config_node_alias}" \
     "${image}" > /dev/null
 
+  # STARTUP_TIMEOUT is a deadline: each probe is bounded by the remaining time,
+  # as electrum waits up to 60s for a daemon that accepts but does not answer
   info=""
-  for _ in $(seq 1 "${startup_timeout}"); do
-    if info="$(docker exec "${name}" electrum "--${net}" getinfo 2> /dev/null)"; then
+  deadline=$((SECONDS + startup_timeout))
+  while [ "${SECONDS}" -lt "${deadline}" ]; do
+    remaining=$((deadline - SECONDS))
+    if info="$(docker exec "${name}" timeout "${remaining}" electrum "--${net}" getinfo 2> /dev/null)"; then
       break
     fi
     info=""
