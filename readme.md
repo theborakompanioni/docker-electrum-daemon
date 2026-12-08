@@ -70,7 +70,7 @@ Always link electrum daemon to containers or bind to localhost directly and not 
 
 ## Development
 
-Requires [just](https://github.com/casey/just) and Docker.
+Requires [just](https://github.com/casey/just), Docker (with BuildKit), Bash, curl and GnuPG. Releasing additionally needs git.
 
 ```bash
 just build                    # build the image
