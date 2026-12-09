@@ -21,7 +21,7 @@ RUN if [ "${ELECTRUM_GPG_VERIFY}" = "false" ]; then \
       && rm -rf "Electrum-${ELECTRUM_VERSION}.tar.gz.asc" /tmp/pubkeys/; \
     fi
 
-FROM python:3.14.10-alpine3.25@sha256:d5fe583f72c4f47abe7ba4c360cf54c02173371c090d1fd65d4a50e51e809fba AS builder
+FROM python:3.15.3-alpine3.25@sha256:48c53a5a356e3f955049f568808a1497e3d2fed2db1f792b6525218e3bf7d8c7 AS builder
 
 ARG BUILD_DATE
 ARG VCS_REF
